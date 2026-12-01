@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabaseClient';
 
 export default function Home() {
   const router = useRouter();
-  const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'checkEmail'
+  const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [role, setRole] = useState('student');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,37 +16,44 @@ export default function Home() {
   const [conduct, setConduct] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [resendMsg, setResendMsg] = useState('');
 
   const isStudentOrMentor = role === 'student' || role === 'mentor';
   const isStudent = role === 'student';
+
+  async function redirectByRole(userId) {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (profileError) {
+      setError('Something went wrong loading your account. Please try logging in again.');
+      return false;
+    }
+
+    router.push('/' + (profile ? profile.role : 'complete-profile'));
+    return true;
+  }
 
   async function handleLogin(e) {
     e.preventDefault();
     setError('');
     setLoading(true);
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
     if (signInError) {
       setLoading(false);
-      // Supabase's message for this case is usually "Email not confirmed"
-      if (signInError.message.toLowerCase().includes('confirm')) {
-        setError('Your email isn\'t verified yet. Check your inbox for the verification link, or resend it below.');
-      } else {
-        setError(signInError.message);
-      }
+      setError(signInError.message);
       return;
     }
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', data.user.id)
-      .maybeSingle();
+
+    await redirectByRole(data.user.id);
     setLoading(false);
-    if (profileError) {
-      setError('Something went wrong loading your account. Please try logging in again.');
-      return;
-    }
-    router.push('/' + (profile ? profile.role : 'complete-profile'));
   }
 
   async function handleSignup(e) {
@@ -56,11 +63,9 @@ export default function Home() {
       setError('Please agree to both checkboxes to continue.');
       return;
     }
+
     setLoading(true);
-    // We store the signup details as metadata on the auth account itself,
-    // since the person isn't "logged in" yet until they verify their email
-    // (so we can't write to the profiles table for them just yet).
-    const { error: signUpError } = await supabase.auth.signUp({
+    const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -75,35 +80,34 @@ export default function Home() {
         },
       },
     });
-    setLoading(false);
+
     if (signUpError) {
+      setLoading(false);
       setError(signUpError.message);
       return;
     }
-    setMode('checkEmail');
-  }
 
-  async function resendVerification() {
-    setResendMsg('');
-    const { error: resendError } = await supabase.auth.resend({ type: 'signup', email });
-    setResendMsg(resendError ? resendError.message : 'Sent! Check your inbox again.');
-  }
+    // If Supabase already created an active session, redirect right away;
+    // otherwise sign in with the credentials just entered.
+    if (data?.session?.user) {
+      await redirectByRole(data.session.user.id);
+      setLoading(false);
+      return;
+    }
 
-  // ===== "Check your email" screen =====
-  if (mode === 'checkEmail') {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <div className="card" style={{ maxWidth: 380, width: '100%', borderTop: '5px solid var(--chalk)', boxShadow: '0 20px 45px rgba(20,49,92,0.14)', textAlign: 'center' }}>
-          <div style={{ fontFamily: 'Merriweather', fontWeight: 900, fontSize: 22, color: 'var(--chalk)', marginBottom: 10 }}>Check your email</div>
-          <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginBottom: 16 }}>
-            We sent a verification link to <strong>{email}</strong>. Click it to activate your account, then come back here and log in.
-          </p>
-          <button className="btn" style={{ width: '100%', marginBottom: 10 }} onClick={resendVerification}>Resend verification email</button>
-          {resendMsg && <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginBottom: 10 }}>{resendMsg}</div>}
-          <button className="btn gold" style={{ width: '100%' }} onClick={() => setMode('login')}>Back to login</button>
-        </div>
-      </div>
-    );
+    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError) {
+      setLoading(false);
+      setError(signInError.message);
+      return;
+    }
+
+    await redirectByRole(signInData.user.id);
+    setLoading(false);
   }
 
   return (
@@ -115,8 +119,26 @@ export default function Home() {
         </div>
 
         <div style={{ display: 'flex', gap: 6, marginBottom: 18 }}>
-          <button className="btn" style={{ flex: 1, background: mode === 'login' ? 'var(--chalk)' : 'var(--kraft-dark)', color: mode === 'login' ? '#fff' : 'var(--ink-soft)' }} onClick={() => setMode('login')}>Log in</button>
-          <button className="btn" style={{ flex: 1, background: mode === 'signup' ? 'var(--chalk)' : 'var(--kraft-dark)', color: mode === 'signup' ? '#fff' : 'var(--ink-soft)' }} onClick={() => setMode('signup')}>Sign up</button>
+          <button
+            className="btn"
+            style={{ flex: 1, background: mode === 'login' ? 'var(--chalk)' : 'var(--kraft-dark)', color: mode === 'login' ? '#fff' : 'var(--ink-soft)' }}
+            onClick={() => {
+              setError('');
+              setMode('login');
+            }}
+          >
+            Log in
+          </button>
+          <button
+            className="btn"
+            style={{ flex: 1, background: mode === 'signup' ? 'var(--chalk)' : 'var(--kraft-dark)', color: mode === 'signup' ? '#fff' : 'var(--ink-soft)' }}
+            onClick={() => {
+              setError('');
+              setMode('signup');
+            }}
+          >
+            Sign up
+          </button>
         </div>
 
         <form onSubmit={mode === 'login' ? handleLogin : handleSignup}>
@@ -167,10 +189,6 @@ export default function Home() {
           {error && (
             <div style={{ color: 'var(--gold-dark)', fontSize: 13, marginBottom: 12 }}>
               {error}
-              {error.toLowerCase().includes('verified') && (
-                <div><button type="button" onClick={resendVerification} style={{ background: 'none', border: 'none', color: 'var(--chalk)', textDecoration: 'underline', cursor: 'pointer', padding: 0, marginTop: 6 }}>Resend verification email</button></div>
-              )}
-              {resendMsg && <div style={{ marginTop: 4 }}>{resendMsg}</div>}
             </div>
           )}
 
