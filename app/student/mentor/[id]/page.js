@@ -108,7 +108,7 @@ export default function PublicMentorProfile() {
       bio,
       accolades,
     }).eq('id', viewer.id);
-    
+
     setSavingProfile(false);
     setIsEditOpen(false);
     load();
@@ -137,9 +137,9 @@ export default function PublicMentorProfile() {
             </div>
           )}
 
-          <button 
-            className="btn" 
-            style={{ background: 'transparent', border: '1px solid #fff' }} 
+          <button
+            className="btn"
+            style={{ background: 'transparent', border: '1px solid #fff' }}
             onClick={() => router.back()}
           >
             Back
@@ -154,12 +154,12 @@ export default function PublicMentorProfile() {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <h2>{mentor.name}</h2>
-            
+
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {viewer && viewer.id === mentor.id && (
-                <button 
-                  className="btn" 
-                  style={{ background: 'var(--gold)', border: 'none', color: '#fff', fontWeight: 600 }} 
+                <button
+                  className="btn"
+                  style={{ background: 'var(--gold)', border: 'none', color: '#fff', fontWeight: 600 }}
                   onClick={openEditModal}
                 >
                   Edit Profile
@@ -263,4 +263,53 @@ export default function PublicMentorProfile() {
             </div>
 
             <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Days you're available (during your study hall)</label>
-            <div style={{ display: 'flex', gap
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+              {['Mon','Tue','Wed','Thu','Fri'].map(d => (
+                <button
+                  key={d}
+                  type="button"
+                  className="btn"
+                  style={{ background: myDays.includes(d) ? 'var(--chalk)' : 'var(--kraft-dark)', color: myDays.includes(d) ? '#fff' : 'var(--ink-soft)' }}
+                  onClick={() => toggleDay(d)}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+
+            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Short bio</label>
+            <textarea
+              value={bio}
+              onChange={e => setBio(e.target.value)}
+              placeholder="A sentence or two about how you tutor, what you're strong in, etc."
+              style={{ width: '100%', minHeight: 70, marginBottom: 16 }}
+            />
+
+            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Accolades</label>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <input
+                placeholder="e.g. AP Scholar, Math Team Captain"
+                value={accoladeInput}
+                onChange={e => setAccoladeInput(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button type="button" className="btn" onClick={addAccolade}>Add</button>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+              {accolades.map((a, i) => (
+                <span key={i} className="pill" style={{ background: 'var(--gold)', color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {a} <span style={{ cursor: 'pointer' }} onClick={() => removeAccolade(i)}>✕</span>
+                </span>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn" style={{ background: 'transparent', border: '1px solid #ccc' }} onClick={() => setIsEditOpen(false)}>Cancel</button>
+              <button className="btn gold" onClick={saveProfile} disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
