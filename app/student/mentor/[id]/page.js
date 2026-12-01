@@ -15,6 +15,7 @@ export default function PublicMentorProfile() {
 
   // Edit Profile modal state
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [period, setPeriod] = useState('1');
   const [mySubjects, setMySubjects] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState('');
   const [myDays, setMyDays] = useState([]);
@@ -67,6 +68,7 @@ export default function PublicMentorProfile() {
 
   function openEditModal() {
     const mp = mentor?.mentor_profiles || {};
+    setPeriod(String(mentor?.period || 1));
     setMySubjects(mp.subjects || []);
     setSelectedSubject('');
     setMyDays(mp.days || []);
@@ -102,6 +104,12 @@ export default function PublicMentorProfile() {
 
   async function saveProfile() {
     setSavingProfile(true);
+    const parsedPeriod = parseInt(period, 10);
+
+    await supabase.from('profiles').update({
+      period: parsedPeriod,
+    }).eq('id', viewer.id);
+
     await supabase.from('mentor_profiles').update({
       subjects: mySubjects,
       days: myDays,
@@ -211,105 +219,4 @@ export default function PublicMentorProfile() {
 
         {certifiedSessions.map(s => (
           <div className="card" key={s.id} style={{ marginBottom: 12 }}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>
-              {s.subject} — {s.hours} hrs {s.rating ? `· ${s.rating}★` : ''}
-            </div>
-            {s.student_name && (
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--chalk)', marginBottom: 2 }}>
-                — {s.student_name}
-              </div>
-            )}
-            {s.feedback && (
-              <div style={{ fontSize: 13, color: 'var(--ink-soft)', fontStyle: 'italic' }}>
-                "{s.feedback}"
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Edit Profile Modal Popup */}
-      {isEditOpen && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex',
-          alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20
-        }}>
-          <div className="card" style={{ maxWidth: 550, width: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#fff', padding: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ margin: 0 }}>Edit Profile</h2>
-              <button className="btn" style={{ background: 'transparent', border: 'none', fontSize: 18, cursor: 'pointer' }} onClick={() => setIsEditOpen(false)}>✕</button>
-            </div>
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Subjects you tutor</label>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              <select
-                value={selectedSubject}
-                onChange={e => addSubject(e.target.value)}
-                style={{ flex: 1 }}
-              >
-                <option value="">Select a subject to add…</option>
-                {availableSubjects.map(s => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {mySubjects.map(s => (
-                <span key={s} className="pill" style={{ background: 'var(--chalk)', color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {s} <span style={{ cursor: 'pointer' }} onClick={() => removeSubject(s)}>✕</span>
-                </span>
-              ))}
-            </div>
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Days you're available (during your study hall)</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {['Mon','Tue','Wed','Thu','Fri'].map(d => (
-                <button
-                  key={d}
-                  type="button"
-                  className="btn"
-                  style={{ background: myDays.includes(d) ? 'var(--chalk)' : 'var(--kraft-dark)', color: myDays.includes(d) ? '#fff' : 'var(--ink-soft)' }}
-                  onClick={() => toggleDay(d)}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Short bio</label>
-            <textarea
-              value={bio}
-              onChange={e => setBio(e.target.value)}
-              placeholder="A sentence or two about how you tutor, what you're strong in, etc."
-              style={{ width: '100%', minHeight: 70, marginBottom: 16 }}
-            />
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Accolades</label>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              <input
-                placeholder="e.g. AP Scholar, Math Team Captain"
-                value={accoladeInput}
-                onChange={e => setAccoladeInput(e.target.value)}
-                style={{ flex: 1 }}
-              />
-              <button type="button" className="btn" onClick={addAccolade}>Add</button>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {accolades.map((a, i) => (
-                <span key={i} className="pill" style={{ background: 'var(--gold)', color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {a} <span style={{ cursor: 'pointer' }} onClick={() => removeAccolade(i)}>✕</span>
-                </span>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="btn" style={{ background: 'transparent', border: '1px solid #ccc' }} onClick={() => setIsEditOpen(false)}>Cancel</button>
-              <button className="btn gold" onClick={saveProfile} disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+            <div style={{ fontWeight: 700, marginBottom
