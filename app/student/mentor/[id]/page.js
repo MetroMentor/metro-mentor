@@ -139,4 +139,76 @@ export default function PublicMentorProfile() {
 
           <button 
             className="btn" 
-            style={{ background:
+            style={{ background: 'transparent', border: '1px solid #fff' }} 
+            onClick={() => router.back()}
+          >
+            Back
+          </button>
+
+          <button className="btn" style={{ background: 'transparent', border: '1px solid #fff' }} onClick={logout}>Log out</button>
+        </div>
+      </div>
+
+      {/* Main Profile View */}
+      <div className="container" style={{ marginTop: 24 }}>
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <h2>{mentor.name}</h2>
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {viewer && viewer.id === mentor.id && (
+                <button 
+                  className="btn" 
+                  style={{ background: 'var(--gold)', border: 'none', color: '#fff', fontWeight: 600 }} 
+                  onClick={openEditModal}
+                >
+                  Edit Profile
+                </button>
+              )}
+              <span className="pill" style={{ background: 'var(--gold)', color: '#fff' }}>Period {mentor.period}</span>
+            </div>
+          </div>
+
+          <p style={{ marginTop: 12 }}>{mp.bio || 'No bio provided yet.'}</p>
+
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Subjects</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {(mp.subjects || []).map(s => (
+                <span key={s} className="pill" style={{ background: 'var(--chalk)', color: '#fff' }}>{s}</span>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Available Days</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {(mp.days || []).map(d => (
+                <span key={d} className="pill" style={{ background: 'var(--kraft-dark)', color: 'var(--ink-soft)' }}>{d}</span>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Accolades</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {(mp.accolades || []).map((a, i) => (
+                <span key={i} className="pill" style={{ background: 'var(--gold)', color: '#fff' }}>{a}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Certified Hours & Reviews Section */}
+        <div className="card" style={{ marginTop: 20 }}>
+          <h3 style={{ marginBottom: 4 }}>Certified Hours: {totalHours} hrs</h3>
+        </div>
+
+        <h3 style={{ marginTop: 24, marginBottom: 12 }}>Student Reviews & Sessions</h3>
+        {certifiedSessions.length === 0 && (
+          <div style={{ color: 'var(--ink-soft)', marginBottom: 24 }}>No certified sessions yet.</div>
+        )}
+
+        {certifiedSessions.map(s => (
+          <div className="card" key={s.id} style={{ marginBottom: 12 }}>
+            <div style={{ fontWeight: 70
