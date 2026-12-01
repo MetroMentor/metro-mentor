@@ -16,6 +16,7 @@ export default function PublicMentorProfile() {
   // Edit Profile modal state
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [mySubjects, setMySubjects] = useState([]);
+  const [selectedSubject, setSelectedSubject] = useState('');
   const [myDays, setMyDays] = useState([]);
   const [bio, setBio] = useState('');
   const [accoladeInput, setAccoladeInput] = useState('');
@@ -33,7 +34,7 @@ export default function PublicMentorProfile() {
       setViewer(profile);
     }
 
-    const { data: subjectRows } = await supabase.from('subjects').select('name');
+    const { data: subjectRows } = await supabase.from('subjects').select('name').order('name', { ascending: true });
     setAllSubjects((subjectRows || []).map(s => s.name));
 
     const nameFromUrl = decodeURIComponent(params.id).replace(/-/g, ' ');
@@ -67,14 +68,22 @@ export default function PublicMentorProfile() {
   function openEditModal() {
     const mp = mentor?.mentor_profiles || {};
     setMySubjects(mp.subjects || []);
+    setSelectedSubject('');
     setMyDays(mp.days || []);
     setBio(mp.bio || '');
     setAccolades(mp.accolades || []);
     setIsEditOpen(true);
   }
 
-  function toggleSubject(s) {
-    setMySubjects(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
+  function addSubject(subjectToAdd) {
+    const sub = subjectToAdd || selectedSubject;
+    if (!sub || mySubjects.includes(sub)) return;
+    setMySubjects(prev => [...prev, sub]);
+    setSelectedSubject('');
+  }
+
+  function removeSubject(s) {
+    setMySubjects(prev => prev.filter(x => x !== s));
   }
 
   function toggleDay(d) {
@@ -114,6 +123,7 @@ export default function PublicMentorProfile() {
   if (!mentor) return <div className="container">Loading…</div>;
 
   const mp = mentor.mentor_profiles || {};
+  const availableSubjects = allSubjects.filter(s => !mySubjects.includes(s));
 
   return (
     <div>
@@ -129,171 +139,4 @@ export default function PublicMentorProfile() {
 
           <button 
             className="btn" 
-            style={{ background: 'transparent', border: '1px solid #fff' }} 
-            onClick={() => router.back()}
-          >
-            Back
-          </button>
-
-          <button className="btn" style={{ background: 'transparent', border: '1px solid #fff' }} onClick={logout}>Log out</button>
-        </div>
-      </div>
-
-      {/* Main Profile View */}
-      <div className="container" style={{ marginTop: 24 }}>
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-            <h2>{mentor.name}</h2>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {viewer && viewer.id === mentor.id && (
-                <button 
-                  className="btn" 
-                  style={{ background: 'var(--gold)', border: 'none', color: '#fff', fontWeight: 600 }} 
-                  onClick={openEditModal}
-                >
-                  Edit Profile
-                </button>
-              )}
-              <span className="pill" style={{ background: 'var(--gold)', color: '#fff' }}>Period {mentor.period}</span>
-            </div>
-          </div>
-
-          <p style={{ marginTop: 12 }}>{mp.bio || 'No bio provided yet.'}</p>
-
-          <div style={{ marginTop: 16 }}>
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Subjects</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(mp.subjects || []).map(s => (
-                <span key={s} className="pill" style={{ background: 'var(--chalk)', color: '#fff' }}>{s}</span>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ marginTop: 16 }}>
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Available Days</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(mp.days || []).map(d => (
-                <span key={d} className="pill" style={{ background: 'var(--kraft-dark)', color: 'var(--ink-soft)' }}>{d}</span>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ marginTop: 16 }}>
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Accolades</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(mp.accolades || []).map((a, i) => (
-                <span key={i} className="pill" style={{ background: 'var(--gold)', color: '#fff' }}>{a}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Certified Hours & Reviews Section */}
-        <div className="card" style={{ marginTop: 20 }}>
-          <h3 style={{ marginBottom: 4 }}>Certified Hours: {totalHours} hrs</h3>
-        </div>
-
-        <h3 style={{ marginTop: 24, marginBottom: 12 }}>Student Reviews & Sessions</h3>
-        {certifiedSessions.length === 0 && (
-          <div style={{ color: 'var(--ink-soft)', marginBottom: 24 }}>No certified sessions yet.</div>
-        )}
-
-        {certifiedSessions.map(s => (
-          <div className="card" key={s.id} style={{ marginBottom: 12 }}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>
-              {s.subject} — {s.hours} hrs {s.rating ? `· ${s.rating}★` : ''}
-            </div>
-            {s.student_name && (
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--chalk)', marginBottom: 2 }}>
-                — {s.student_name}
-              </div>
-            )}
-            {s.feedback && (
-              <div style={{ fontSize: 13, color: 'var(--ink-soft)', fontStyle: 'italic' }}>
-                "{s.feedback}"
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Edit Profile Modal Popup */}
-      {isEditOpen && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex',
-          alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20
-        }}>
-          <div className="card" style={{ maxWidth: 550, width: '100%', maxHeight: '90vh', overflowY: 'auto', background: '#fff', padding: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ margin: 0 }}>Edit Profile</h2>
-              <button className="btn" style={{ background: 'transparent', border: 'none', fontSize: 18, cursor: 'pointer' }} onClick={() => setIsEditOpen(false)}>✕</button>
-            </div>
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Subjects you tutor</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {allSubjects.map(s => (
-                <button 
-                  key={s} 
-                  type="button" 
-                  className="btn" 
-                  style={{ background: mySubjects.includes(s) ? 'var(--chalk)' : 'var(--kraft-dark)', color: mySubjects.includes(s) ? '#fff' : 'var(--ink-soft)' }} 
-                  onClick={() => toggleSubject(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Days you're available (during your study hall)</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {['Mon','Tue','Wed','Thu','Fri'].map(d => (
-                <button 
-                  key={d} 
-                  type="button" 
-                  className="btn" 
-                  style={{ background: myDays.includes(d) ? 'var(--chalk)' : 'var(--kraft-dark)', color: myDays.includes(d) ? '#fff' : 'var(--ink-soft)' }} 
-                  onClick={() => toggleDay(d)}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Short bio</label>
-            <textarea 
-              value={bio} 
-              onChange={e => setBio(e.target.value)} 
-              placeholder="A sentence or two about how you tutor, what you're strong in, etc." 
-              style={{ width: '100%', minHeight: 70, marginBottom: 16 }} 
-            />
-
-            <label style={{ display: 'block', fontSize: 12, marginBottom: 6, fontWeight: 700 }}>Accolades</label>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-              <input 
-                placeholder="e.g. AP Scholar, Math Team Captain" 
-                value={accoladeInput} 
-                onChange={e => setAccoladeInput(e.target.value)} 
-                style={{ flex: 1 }} 
-              />
-              <button type="button" className="btn" onClick={addAccolade}>Add</button>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {accolades.map((a, i) => (
-                <span key={i} className="pill" style={{ background: 'var(--gold)', color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {a} <span style={{ cursor: 'pointer' }} onClick={() => removeAccolade(i)}>✕</span>
-                </span>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="btn" style={{ background: 'transparent', border: '1px solid #ccc' }} onClick={() => setIsEditOpen(false)}>Cancel</button>
-              <button className="btn gold" onClick={saveProfile} disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+            style={{ background:
